@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zodiac & Constellation Query</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .query-container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 450px;
+        }
+
+        .title {
+            font-size: 24px;
+            color: #333;
+            text-align: center;
+            margin-bottom: 25px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        input[type="date"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            color: #333;
+            cursor: pointer;
+        }
+
+        input[type="date"]:focus {
+            outline: none;
+            border-color: #2196F3;
+            box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.1);
+        }
+
+        .btn-query {
+            width: 100%;
+            padding: 12px;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-bottom: 25px;
+        }
+
+        .btn-query:hover {
+            background-color: #1976D2;
+        }
+
+        .result-container {
+            display: none;
+            text-align: center;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .result-title {
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 15px;
+        }
+
+        .result-item {
+            font-size: 20px;
+            color: #333;
+            margin: 8px 0;
+            font-weight: 500;
+        }
+
+        .result-item span {
+            color: #2196F3;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="query-container">
+        <h1 class="title">Zodiac & Constellation Checker</h1>
+        
+        <div class="input-group">
+            <label for="birthday">Please enter your birthday:</label>
+            <input type="date" id="birthday" name="birthday" required>
+        </div>
+        
+        <button class="btn-query" onclick="queryZodiacAndConstellation()">Check Now</button>
+        
+        <div class="result-container" id="resultContainer">
+            <h2 class="result-title">Your Result:</h2>
+            <p class="result-item">Chinese Zodiac: <span id="chineseZodiac"></span></p>
+            <p class="result-item">Western Constellation: <span id="westernConstellation"></span></p>
+        </div>
+    </div>
+
+    <script>
+        // 1. 计算中国生肖（Chinese Zodiac）
+        function getChineseZodiac(year) {
+            // 中国生肖顺序（鼠、牛、虎、兔、龙、蛇、马、羊、猴、鸡、狗、猪）
+            const zodiacs = ['Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 
+                             'Horse', 'Goat', 'Monkey', 'Rooster', 'Dog', 'Pig'];
+            // 以1900年为基准（1900年是鼠年），计算偏移量
+            const baseYear = 1900;
+            const index = (year - baseYear) % 12;
+            // 处理负数年份（避免早年生日出现异常）
+            return zodiacs[index < 0 ? index + 12 : index];
+        }
+
+        // 2. 计算西方星座（Western Constellation）
+        function getWesternConstellation(month, day) {
+            // 星座划分：[月份, 日期, 星座名称]
+            const constellations = [
+                [1, 20, 'Aquarius'],    [2, 19, 'Pisces'],
+                [3, 21, 'Aries'],       [4, 20, 'Taurus'],
+                [5, 21, 'Gemini'],      [6, 22, 'Cancer'],
+                [7, 23, 'Leo'],         [8, 23, 'Virgo'],
+                [9, 23, 'Libra'],       [10, 24, 'Scorpio'],
+                [11, 23, 'Sagittarius'],[12, 22, 'Capricorn']
+            ];
+
+            for (let i = 0; i < constellations.length; i++) {
+                const [curMonth, curDay, constellation] = constellations[i];
+                // 比较当前日期是否大于等于当前星座的起始日期
+                if (month === curMonth && day >= curDay) {
+                    return constellation;
+                }
+                // 12月特殊处理（小于22日则为射手座，否则摩羯座）
+                if (month === 12 && day < 22) {
+                    return constellations[10][2];
+                }
+                // 其他月份：如果小于当前星座起始日期，返回上一个星座
+                if (month === curMonth && day < curDay) {
+                    return constellations[i === 0 ? 11 : i - 1][2];
+                }
+            }
+        }
+
+        // 3. 核心查询函数
+        function queryZodiacAndConstellation() {
+            // 获取输入的生日日期
+            const birthdayInput = document.getElementById('birthday');
+            const birthdayValue = birthdayInput.value;
+            
+            // 验证是否输入了生日
+            if (!birthdayValue) {
+                alert('Please select your birthday first!');
+                return;
+            }
+            
+            // 解析日期（年、月、日）
+            const birthday = new Date(birthdayValue);
+            const year = birthday.getFullYear();
+            const month = birthday.getMonth() + 1; // 月份从0开始，需+1
+            const day = birthday.getDate();
+            
+            // 计算生肖和星座
+            const chineseZodiac = getChineseZodiac(year);
+            const westernConstellation = getWesternConstellation(month, day);
+            
+            // 展示结果
+            const resultContainer = document.getElementById('resultContainer');
+            document.getElementById('chineseZodiac').textContent = chineseZodiac;
+            document.getElementById('westernConstellation').textContent = westernConstellation;
+            resultContainer.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
